@@ -1,0 +1,44 @@
+Input:
+productId
+userId
+quantity (thường = 1 trong flash sale)
+
+Output:
+- Thành công → tạo Order, giảm stock
+- Thất bại:
+“Hết hàng”
+hoặc “Hệ thống đang bận, vui lòng thử lại sau”
+
+2. Vấn đề cốt lõi (Over-selling)
+Tình huống nguy hiểm:
+Thread A đọc stock = 1
+Thread B cũng đọc stock = 1
+Cả hai đều pass điều kiện
+Cùng trừ -> stock = -1 hoặc bán 2 đơn
+=> lỗi Lost Update
+
+3. Giải pháp đề xuất
+Có 2 hướng chính:
+Cách 1 – Optimistic Lock - ưu tiên
+Dùng annotation:
+@Version
+private Long version;
+
+=>Cơ chế:
+Mỗi lần update -> version tăng
+Nếu 2 thread cùng update:
+1 cái thành công
+1 cái bị OptimisticLockException
+
+Cách 2 – Pessimistic Lock
+session.get(Product.class, id, LockMode.PESSIMISTIC_WRITE);
+
+=> Cơ chế:
+
+Lock row ngay khi đọc
+Thread khác phải chờ
+
+4. Flow xử lý chuẩn
+Start Transaction -> Lấy Product -> Check stock
+<-> Nếu stock <= 0 -> Hết hàng
+ -> Tạo Order -> Giảm stock -> Commit -> Nếu lỗi -> Rollback
